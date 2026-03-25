@@ -9,34 +9,42 @@ using System.Text;
     {
         public const string Separator = "\u2561";
 
-        public string DecodeData(string encodedDataHex, string keyHex, string ivHex)
+        public string DecodeData(string encodedDataHex, string keyHex, string nonceHex)
         {
             if (string.IsNullOrEmpty(encodedDataHex))
                 return "";
 
             byte[] encodedData = HexStringToByteArray(encodedDataHex);
             byte[] key = HexStringToByteArray(keyHex);
-            byte[] iv = HexStringToByteArray(ivHex);
+            byte[] nonce = HexStringToByteArray(nonceHex);
 
-            using Aes aes = Aes.Create();
-            aes.Key = key;
-            aes.IV = iv;
-            aes.Padding = PaddingMode.PKCS7;
-
-            using var decryptor = aes.CreateDecryptor(aes.Key, aes.IV);
-            string decryptedText;
-            using (var msDecrypt = new MemoryStream(encodedData))
+            // Assuming tag size of 16 bytes and it's appended to ciphertext
+            int tagSize = 16;
+            if (encodedData.Length < tagSize)
             {
-                using var csDecrypt = new CryptoStream(msDecrypt, decryptor, CryptoStreamMode.Read);
-                using var srDecrypt = new StreamReader(csDecrypt, Encoding.UTF8, true);
-                decryptedText = srDecrypt.ReadToEnd();
+                throw new ArgumentException("Invalid encoded data length.");
+            }
+
+            int ciphertextSize = encodedData.Length - tagSize;
+
+            byte[] ciphertext = new byte[ciphertextSize];
+            byte[] tag = new byte[tagSize];
+
+            Array.Copy(encodedData, 0, ciphertext, 0, ciphertextSize);
+            Array.Copy(encodedData, ciphertextSize, tag, 0, tagSize);
+
+            byte[] plaintextBytes = new byte[ciphertextSize];
+
+            using (AesGcm aesGcm = new AesGcm(key, tagSize))
+            {
+                aesGcm.Decrypt(nonce, ciphertext, tag, plaintextBytes);
             }
             
-            return decryptedText;
+            return Encoding.UTF8.GetString(plaintextBytes);
         }
 
 
-        public string EncodeData(string username, string password, string keyHex, string ivHex)
+        public string EncodeData(string username, string password, string keyHex, string nonceHex)
         {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
                 return "";
@@ -44,28 +52,23 @@ using System.Text;
             string dataText = username + Separator + password;
 
             byte[] key = HexStringToByteArray(keyHex);
-            byte[] iv = HexStringToByteArray(ivHex);
-            byte[] dataBytes = Encoding.UTF8.GetBytes(dataText);
+            byte[] nonce = HexStringToByteArray(nonceHex);
+            byte[] plaintextBytes = Encoding.UTF8.GetBytes(dataText);
 
-            using Aes aes = Aes.Create();
-            aes.Key = key;
-            aes.IV = iv;
-            aes.Padding = PaddingMode.PKCS7;
+            int tagSize = 16;
+            byte[] ciphertext = new byte[plaintextBytes.Length];
+            byte[] tag = new byte[tagSize];
 
-            using var encryptor = aes.CreateEncryptor(aes.Key, aes.IV);
-            byte[] encryptedBytes;
-
-            using (var msEncrypt = new MemoryStream())
+            using (AesGcm aesGcm = new AesGcm(key, tagSize))
             {
-                using (var csEncrypt = new CryptoStream(msEncrypt, encryptor, CryptoStreamMode.Write))
-                {
-                    csEncrypt.Write(dataBytes, 0, dataBytes.Length);
-                    csEncrypt.FlushFinalBlock();
-                }
-                encryptedBytes = msEncrypt.ToArray();
+                aesGcm.Encrypt(nonce, plaintextBytes, ciphertext, tag);
             }
 
-            return BitConverter.ToString(encryptedBytes).Replace("-", "");
+            byte[] result = new byte[ciphertext.Length + tag.Length];
+            Array.Copy(ciphertext, 0, result, 0, ciphertext.Length);
+            Array.Copy(tag, 0, result, ciphertext.Length, tag.Length);
+
+            return BitConverter.ToString(result).Replace("-", "");
         }
 
         private byte[] HexStringToByteArray(string hex)
@@ -77,4 +80,3 @@ using System.Text;
         }
     }
 // }
-

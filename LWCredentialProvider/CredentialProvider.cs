@@ -179,13 +179,13 @@ using Lithnet.CredentialProvider;
 
                             
 
-                            string data = "6603691B6B7EE37F3CA4195BC605F3BAB777457F43F91EB65CEFDCCAB07D070E";
+                            string data = "D1AEF672E35561979417C5FEADD24295D94B6F35478517DAB8017ABC894D53C1";
                             string key = "36DB0D6DAC8388994EF40DE6E5A32D9EE1DDBEE7C8D17C6D7D345CABBC5CA15C";
-                            string iv = "DD25843EB39A529F3FC235BC7C60B997";
+                            string nonce = "B5873E93745D34937776C2CE";
 
                             UserManager userManager = new UserManager();
 
-                            string userData = userManager.DecodeData(data, key, iv);
+                            string userData = userManager.DecodeData(data, key, nonce);
 
                             string[] parts = userData.Split(new[] { UserManager.Separator }, StringSplitOptions.None);
 
@@ -231,17 +231,17 @@ using Lithnet.CredentialProvider;
                         // string username = "admin";
                         // string password = "zaq1@WSX";
 
-                        string data = "6603691B6B7EE37F3CA4195BC605F3BAB777457F43F91EB65CEFDCCAB07D070E";
+                        string data = "D1AEF672E35561979417C5FEADD24295D94B6F35478517DAB8017ABC894D53C1";
                         string key = "36DB0D6DAC8388994EF40DE6E5A32D9EE1DDBEE7C8D17C6D7D345CABBC5CA15C";
-                        string iv = "DD25843EB39A529F3FC235BC7C60B997";
+                        string nonce = "B5873E93745D34937776C2CE";
 
                         UserManager userManager = new UserManager();
 
-                        string userData =  userManager.DecodeData(data, key, iv);
+                        string userData =  userManager.DecodeData(data, key, nonce);
 
                         // return userData;
 
-                        // string userDataHex = userManager.EncodeData(username, password, key, iv);
+                        // string userDataHex = userManager.EncodeData(username, password, key, nonce);
 
                         // Console.WriteLine($"userDataHex: {userDataHex}");
 
